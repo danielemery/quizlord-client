@@ -11,10 +11,13 @@ from the semver label on each PR, not by manually pushing tags.
    `Validate PR` workflow fails until it does; the label determines the version bump.
 2. **On merge to `main`**, `Release Candidate` cuts a `vX.Y.Z-rc.N`: it builds and pushes the Docker
    image and Helm chart, then creates the prerelease and tag last (so the tag only lands once all
-   artifacts publish). Each merge deploys its own rc to staging.
+   artifacts publish). The newest rc is deployed to staging nightly by
+   [quizlord-infrastructure](https://github.com/danielemery/quizlord-infrastructure).
 3. **To promote to stable**, manually run the `Release Stable` workflow and pass the rc tag to promote
    (e.g. `v1.2.3-rc.2`). It retags the existing rc image to the stable version, republishes the chart,
-   moves `latest`, and cleans up the intermediate rc releases/tags — nothing is rebuilt.
+   moves `latest`, and cleans up the intermediate rc releases/tags — nothing is rebuilt. Its final
+   `deploy-prod` job deploys the stable version to prod and smoke tests it; if only that job fails,
+   the release is complete, so fix the cause and re-run the failed job.
 
 `Release Candidate` and `Release Stable` share a single serialized concurrency lane, so they never run
 concurrently.
