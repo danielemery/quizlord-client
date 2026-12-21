@@ -9,6 +9,10 @@ export interface RecentActivityItem {
   text: string;
   resourceId: string;
   users: User[];
+  action?: {
+    name: string;
+    link: string;
+  } | null;
 }
 
 export function useActivityFeed(): {
