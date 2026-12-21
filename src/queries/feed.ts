@@ -6,6 +6,10 @@ export const ACTIVITY_FEED = gql`
       date
       text
       resourceId
+      action {
+        name
+        link
+      }
       users {
         name
         email
