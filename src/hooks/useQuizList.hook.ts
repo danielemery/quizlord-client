@@ -1,3 +1,4 @@
+import { NetworkStatus } from '@apollo/client';
 import { useQuery } from '@apollo/client/react';
 
 import { QUIZZES } from '../queries/quiz';
@@ -32,11 +33,12 @@ export function useQuizList(excludedUserEmails: string[], isFilteringOnIllegible
     excludeCompletedBy: excludedUserEmails,
     ...(isFilteringOnIllegible ? { excludeIllegible: 'ANYONE' } : {}),
   };
-  const { loading, data, fetchMore, refetch } = useQuery<QuizzesData>(QUIZZES, {
+  const { loading, networkStatus, data, fetchMore, refetch } = useQuery<QuizzesData>(QUIZZES, {
     variables: { filters },
     fetchPolicy: 'network-only',
     notifyOnNetworkStatusChange: true,
   });
 
-  return { loading, data, fetchMore, refetch };
+  const loadingMore = networkStatus === NetworkStatus.fetchMore;
+  return { loading: loading && !loadingMore, loadingMore, data, fetchMore, refetch };
 }
