@@ -35,8 +35,19 @@ export default function QuizList() {
   const { user: authenticatedUser } = useQuizlord();
   const { filters, updateFilters, loading: filtersLoading } = useQuizFilters(authenticatedUser?.email);
 
-  const { data, loading, fetchMore, refetch } = useQuizList(filters.excludedUserEmails, filters.isFilteringOnIllegible);
+  const { data, loading, loadingMore, fetchMore, refetch } = useQuizList(
+    filters.excludedUserEmails,
+    filters.isFilteringOnIllegible,
+  );
   const navigate = useNavigate();
+
+  async function loadMore() {
+    try {
+      await fetchMore({ variables: { after: data?.quizzes.pageInfo.endCursor } });
+    } catch (error) {
+      console.error('Failed to load more quizzes', error);
+    }
+  }
 
   return (
     <>
@@ -105,8 +116,8 @@ export default function QuizList() {
       )}
       {data?.quizzes?.pageInfo?.hasNextPage && (
         <div className='flex justify-center items-center mt-4'>
-          <Button onClick={() => fetchMore({ variables: { after: data.quizzes.pageInfo.endCursor } })}>
-            Load More...
+          <Button disabled={loadingMore} onClick={loadMore}>
+            {loadingMore ? 'Loading...' : 'Load More...'}
           </Button>
         </div>
       )}
