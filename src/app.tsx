@@ -17,6 +17,7 @@ import { userCanPerformAction } from './services/authorization';
 
 export function App() {
   const { isAuthenticated, user, logout, loginWithRedirect, isLoading } = useQuizlord();
+  const canUseApp = userCanPerformAction(user, 'USE_APP');
 
   function handleLogout() {
     logout({ returnTo: window.location.origin });
@@ -34,6 +35,7 @@ export function App() {
         onLogin={loginWithRedirect}
         userImage={user?.pictureUrl}
         userName={user?.name}
+        canUseApp={canUseApp}
         canUploadQuiz={userCanPerformAction(user, 'UPLOAD_QUIZ')}
         canViewActivity={userCanPerformAction(user, 'VIEW_ACTIVITY')}
         canViewStats={userCanPerformAction(user, 'VIEW_STATISTICS')}
@@ -46,7 +48,7 @@ export function App() {
             <Button onClick={() => loginWithRedirect()}>Log In</Button>
           </div>
         )}
-        {isAuthenticated && !userCanPerformAction(user, 'USE_APP') && (
+        {isAuthenticated && !canUseApp && (
           <div className='container p-4 lg:p-0'>
             <p>
               Thanks for signing up for Quizlord, your application to join is being reviewed. Please get in touch with
@@ -54,7 +56,7 @@ export function App() {
             </p>
           </div>
         )}
-        {isAuthenticated && userCanPerformAction(user, 'USE_APP') && (
+        {isAuthenticated && canUseApp && (
           <Routes>
             <Route path='/' element={<QuizList />} />
             <Route path='/quiz/create' element={<CreateQuiz />} />

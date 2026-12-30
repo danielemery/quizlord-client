@@ -1,29 +1,17 @@
-import { Link } from 'react-router-dom';
+import { Link, NavLink, type NavLinkRenderProps, useLocation } from 'react-router-dom';
 
+import { faBars } from '@fortawesome/free-solid-svg-icons';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import classnames from 'classnames';
-import type { ComponentChildren } from 'preact';
+import { useEffect, useRef, useState } from 'preact/hooks';
 
-function NavigationBarItem({
-  children,
-  onClick,
-  className,
-}: {
-  children: ComponentChildren;
-  onClick?: () => void;
-  className?: string;
-}) {
-  const mergedClasses = classnames(className, 'text-white px-3 py-2 text-sm font-medium');
-  return (
-    <button className={mergedClasses} onClick={onClick}>
-      {children}
-    </button>
-  );
-}
+const itemClasses = 'block rounded px-3 py-2 text-sm font-medium text-white hover:bg-slate-600';
 
 export default function NavigationBar({
   onLogout,
   onLogin,
   isAuthenticated,
+  canUseApp,
   canUploadQuiz,
   canViewActivity,
   canViewStats,
@@ -34,6 +22,7 @@ export default function NavigationBar({
   onLogout: () => void;
   onLogin: () => void;
   isAuthenticated: boolean;
+  canUseApp: boolean;
   canUploadQuiz: boolean;
   canViewActivity: boolean;
   canViewStats: boolean;
@@ -41,74 +30,87 @@ export default function NavigationBar({
   userImage?: string;
   userName?: string;
 }) {
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const location = useLocation();
+
+  useEffect(() => {
+    setIsMenuOpen(false);
+  }, [location, isAuthenticated]);
+
+  const links = [
+    { to: '/', label: 'Quiz List', allowed: canUseApp },
+    { to: '/feed', label: 'Activity', allowed: canViewActivity },
+    { to: '/quiz/create', label: 'Upload Quiz', allowed: canUploadQuiz },
+    { to: '/stats', label: 'Statistics', allowed: canViewStats },
+    { to: '/users', label: 'Users', allowed: canManageUsers },
+  ];
+
   return (
-    <>
-      <nav className='p-4 flex bg-slate-500 text-white'>
-        <div className='grow flex items-center'>
-          <Link to='/'>
-            <h1 className='inline-block text-3xl mr-8'>Quizlord</h1>
-          </Link>
-          {isAuthenticated && (
-            <>
-              {canViewActivity && (
-                <Link className='hidden lg:block' to='/feed'>
-                  <NavigationBarItem>Activity</NavigationBarItem>
-                </Link>
-              )}
-              {canUploadQuiz && (
-                <Link className='hidden lg:block' to='/quiz/create'>
-                  <NavigationBarItem>Upload Quiz</NavigationBarItem>
-                </Link>
-              )}
-              {canViewStats && (
-                <Link className='hidden lg:block' to='/stats'>
-                  <NavigationBarItem>Statistics</NavigationBarItem>
-                </Link>
-              )}
-              {canManageUsers && (
-                <Link className='hidden lg:block' to='/users'>
-                  <NavigationBarItem>Users</NavigationBarItem>
-                </Link>
-              )}
-            </>
+    <nav
+      aria-label='Main navigation'
+      className='flex flex-wrap items-center gap-2 bg-slate-500 p-4 text-white lg:gap-4'
+      onKeyDown={(event) => {
+        if (event.key === 'Escape' && isMenuOpen && menuButton.current?.getClientRects().length) {
+          setIsMenuOpen(false);
+          menuButton.current.focus();
+        }
+      }}
+    >
+      <Link to='/' className='mr-auto lg:mr-0' onClick={() => setIsMenuOpen(false)}>
+        <h1 className='text-3xl'>Quizlord</h1>
+      </Link>
+      {isAuthenticated ? (
+        <>
+          {userImage && (
+            <img className='h-12 w-12 rounded-full object-cover lg:order-last' src={userImage} alt={userName ?? ''} />
           )}
-        </div>
-        <div>
-          {isAuthenticated ? (
-            <>
-              <NavigationBarItem className='hidden lg:inline' onClick={() => onLogout()}>
-                Log Out
-              </NavigationBarItem>
-              <img className='inline-block max-h-12 rounded-full' src={userImage} alt={userName} />
-            </>
-          ) : (
-            <NavigationBarItem onClick={() => onLogin()}>Log In</NavigationBarItem>
-          )}
-        </div>
-      </nav>
-      {isAuthenticated && (
-        <nav className='lg:hidden p-2 bg-slate-500 text-white flex justify-between'>
-          <>
-            <Link to='/feed'>
-              <NavigationBarItem>Activity</NavigationBarItem>
-            </Link>
-            {canUploadQuiz && (
-              <Link to='/quiz/create'>
-                <NavigationBarItem>Upload Quiz</NavigationBarItem>
-              </Link>
-            )}
-            <Link to='/stats'>
-              <NavigationBarItem>Statistics</NavigationBarItem>
-            </Link>
-            {canManageUsers && (
-              <Link to='/users'>
-                <NavigationBarItem>Users</NavigationBarItem>
-              </Link>
-            )}
-            <NavigationBarItem onClick={() => onLogout()}>Log Out</NavigationBarItem>
-          </>
-        </nav>
+          <button
+            type='button'
+            ref={menuButton}
+            className={classnames(itemClasses, 'lg:hidden')}
+            aria-expanded={isMenuOpen}
+            aria-controls='main-navigation-links'
+            onClick={() => setIsMenuOpen(!isMenuOpen)}
+          >
+            <FontAwesomeIcon icon={faBars} className='mr-1' aria-hidden='true' /> Menu
+          </button>
+          <div
+            id='main-navigation-links'
+            className={classnames('w-full lg:flex lg:w-auto lg:grow lg:items-center', { hidden: !isMenuOpen })}
+          >
+            {links
+              .filter(({ allowed }) => allowed)
+              .map(({ to, label }) => (
+                <NavLink
+                  key={to}
+                  to={to}
+                  end
+                  className={({ isActive }: NavLinkRenderProps) =>
+                    classnames(itemClasses, { 'bg-slate-700': isActive })
+                  }
+                  onClick={() => setIsMenuOpen(false)}
+                >
+                  {label}
+                </NavLink>
+              ))}
+            <button
+              type='button'
+              className={classnames(itemClasses, 'w-full text-left lg:ml-auto lg:w-auto')}
+              onClick={() => {
+                setIsMenuOpen(false);
+                onLogout();
+              }}
+            >
+              Log Out
+            </button>
+          </div>
+        </>
+      ) : (
+        <button type='button' className={itemClasses} onClick={onLogin}>
+          Log In
+        </button>
       )}
-    </>
+    </nav>
   );
 }
